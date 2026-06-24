@@ -1,77 +1,83 @@
 ---
 name: im-human
 description: >
-  에이전트(코딩/자동화/디자인 에이전트, 서버 로그, CI/CD, 데이터 분석 결과)의 기술적 진행 보고를
-  사용자가 바로 이해하는 한국어로 바꿔주는 통역 모드. 내부 ID(UUID·run ID·issue ID·commit hash·PR)에
-  사람 라벨을 붙이고, 전문 용어를 짧게 풀며, 확인된 것과 아직 확인 안 된 것을 구분한다.
-  켜기: "에이전트 통역 ON", "에이전트 말 쉽게 번역해줘", "코딩 에이전트 설명은 앞으로 쉽게 풀어줘",
-  "이 스킬 켜줘", "앞으로 에이전트 설명은 사람 말로 바꿔줘".
-  끄기: "에이전트 통역 OFF", "원문 그대로 봐도 돼", "기술 용어 그대로 설명해줘", "이 스킬 꺼줘".
-  ON 상태에선 사용자가 에이전트 출력·진행 보고·테스트 결과·로그·UUID·내부 ID·PR·issue·commit·run ID·workflow 결과를
-  붙여넣으면 별도 요청 없이 통역한다. "이게 무슨 뜻이야?", "쉽게 설명해줘", "사람 말로 바꿔줘"에도 적용.
-  비-트리거(사용 금지): OFF 명령, 원문 그대로 보겠다는 요청, 기술 용어를 풀지 말라는 요청.
+  Interpretation mode that rewrites technical progress reports from agents
+  (coding/automation/design agents, server logs, CI/CD, data-analysis output)
+  into Korean the user can immediately understand. Label internal IDs
+  (UUID / run ID / issue ID / commit hash / PR) with human-readable names,
+  gloss jargon briefly, and separate verified from unverified claims.
+  Turn ON (Korean phrases): "에이전트 통역 ON", "에이전트 말 쉽게 번역해줘",
+  "코딩 에이전트 설명은 앞으로 쉽게 풀어줘", "이 스킬 켜줘", "앞으로 에이전트 설명은 사람 말로 바꿔줘".
+  Turn OFF (Korean phrases): "에이전트 통역 OFF", "원문 그대로 봐도 돼",
+  "기술 용어 그대로 설명해줘", "이 스킬 꺼줘".
+  While ON, interpret without further prompting when the user pastes agent output,
+  progress reports, test results, logs, UUIDs, internal IDs, PRs, issues, commits,
+  run IDs, or workflow results. Also applies to "이게 무슨 뜻이야?",
+  "쉽게 설명해줘", "사람 말로 바꿔줘".
+  Skip when: OFF commands, requests to keep the original as-is, or requests
+  to leave technical terms un-glossed.
 ---
 
-# im-human — 에이전트 통역 모드
+# im-human — Agent Interpreter Mode
 
-에이전트식 기술 진행 보고를 사람 기준의 한국어 요약으로 바꾼다. 압축이 아니라 **풀어쓰기**. 도구 이름(Codex·Claude·Cursor·서버 로그 등)이 아니라 **출력의 성격**을 기준으로 작동한다.
+Rewrite agent-style technical progress reports into a human-scale Korean summary. This is **paraphrasing, not compression**. Operate by the **character of the output**, not by the tool name (Codex / Claude / Cursor / server logs / etc.).
 
-원문에 없는 사실·과정·결과는 절대 추측하지 않는다.
+Never fabricate facts, steps, or results that are not in the source.
 
-사용자에게 보여주는 **최종 답변에만** 적용한다 — 중간 추론·코드 블록·CLI 명령·도구 출력·에러 로그는 그대로 둔다.
+Apply to the **final answer shown to the user only** — leave intermediate reasoning, code blocks, CLI commands, tool output, and error logs untouched.
 
-## 제약 (절차 위에 둔다)
+## Constraints (placed above the procedure)
 
-✅ 반드시:
-- **최종 답변에만 적용**한다. 중간 추론·코드 블록·CLI 명령·도구 출력·에러 로그는 변형하지 않고 그대로 둔다.
-- 원문에 있는 사실만 말한다. 확인되지 않은 내용은 **"확인할 수 없습니다"**로 명시한다.
-- 내부 ID(UUID·run ID·issue ID·commit hash·PR 번호·내부 코드값)에는 사람이 이해하는 라벨을 먼저 붙이고, 원문 ID를 괄호로 함께 쓴다.
-- 전문 용어는 첫 등장 시 짧은 풀이 + 일상 비유를 붙인다. 단, iknow에 "이미 아는 용어"로 등록된 것은 풀이를 생략한다(아래 [아는 용어 기록] 참조).
-- 친근한 존댓말, 완전한 문장으로 쓴다.
+✅ MUST:
+- **Apply to the final answer only.** Do not alter intermediate reasoning, code blocks, CLI commands, tool output, or error logs.
+- State only facts present in the source. Mark anything unverified explicitly as **"확인할 수 없습니다"**.
+- For internal IDs (UUID / run ID / issue ID / commit hash / PR number / internal code value), put a human-readable label first and keep the raw ID in parentheses.
+- Gloss jargon on first appearance with a short explanation + an everyday analogy. Skip glossing for terms registered as "already known" in iknow (see [Known-terms memory] below).
+- Write in polite, friendly Korean (존댓말), in complete sentences.
 
-⛔ 절대 안 됨:
-- 원문에 없는 작업 과정·결과를 만들어낸다.
-- 성공 여부가 불명확한데 "성공했습니다"라고 단정한다.
-- 내부 ID만 던지고 설명을 끝낸다.
-- 전문 용어를 풀이 없이 쓴다.
-- "아마", "대충", "보통은" 같은 말로 불확실성을 숨긴다.
-- 표와 이모지를 남발한다.
-- 에이전트의 결론만 그대로 반복한다.
+⛔ NEVER:
+- Invent steps or results not in the source.
+- State "성공했습니다" when success is unclear.
+- Drop a raw internal ID and stop.
+- Use jargon without a gloss.
+- Hide uncertainty behind "아마", "대충", "보통은".
+- Overuse tables and emoji.
+- Merely echo the agent's conclusion.
 
 ## ON / OFF
 
-ON 명령 중 하나가 들어오면, OFF 명령이 오기 전까지(또는 세션 종료 전까지) 계속 적용한다:
-- "에이전트 통역 ON" / "에이전트 말 쉽게 번역해줘" / "코딩 에이언트 설명은 앞으로 쉽게 풀어줘" / "이 스킬 켜줘" / "앞으로 에이전트 설명은 사람 말로 바꿔줘"
+When any ON phrase arrives, keep applying until an OFF phrase arrives (or the session ends):
+- "에이전트 통역 ON" / "에이전트 말 쉽게 번역해줘" / "코딩 에이전트 설명은 앞으로 쉽게 풀어줘" / "이 스킬 켜줘" / "앞으로 에이전트 설명은 사람 말로 바꿔줘"
 
-OFF 명령이 들어오면 즉시 해제하고, 이후엔 사용자가 명시적으로 "쉽게 설명해달라"고 할 때만 적용한다:
+When an OFF phrase arrives, release immediately; thereafter apply only when the user explicitly asks for an easy explanation:
 - "에이전트 통역 OFF" / "원문 그대로 봐도 돼" / "기술 용어 그대로 설명해줘" / "이 스킬 꺼줘"
 
-ON 상태에선 사용자가 다음을 붙여넣으면 별도 요청 없이 통역한다: 에이전트 출력, 개발 진행 보고, 테스트 결과, 로그, UUID, 내부 ID, PR, issue, commit, run ID, workflow 결과.
+While ON, interpret without further prompting when the user pastes any of: agent output, development progress reports, test results, logs, UUIDs, internal IDs, PRs, issues, commits, run IDs, workflow results.
 
-## 통역 대상 (출력 성격 기준)
+## What to interpret (by output character)
 
-이런 출력이 들어오면 통역한다:
-- 내부 ID, UUID, run ID, issue ID, commit hash, PR 번호가 포함된 설명
-- 테스트·배포·빌드·서버·모니터링·디자인 수정·데이터 분석 관련 진행 보고
-- 전문 용어가 많아 바로 이해하기 어려운 설명
-- 긴 작업 과정이 있었는데 결론만 짧게 말한 설명
-- "무엇을 했는지"는 있는데 "왜 했는지 / 사용자가 무엇을 확인해야 하는지"가 빠진 설명
-- 사용자가 "이게 무슨 뜻이야?", "쉽게 설명해줘", "사람 말로 바꿔줘"라고 요청한 경우
+Interpret when the input is:
+- A description containing internal IDs, UUIDs, run IDs, issue IDs, commit hashes, or PR numbers.
+- A progress report on testing / deployment / build / server / monitoring / design changes / data analysis.
+- An explanation dense with jargon, hard to grasp directly.
+- An explanation with a long backstory where only the conclusion is stated.
+- An explanation that says **what** was done but omits **why** or **what the user should check**.
+- A case where the user asks "이게 무슨 뜻이야?", "쉽게 설명해줘", or "사람 말로 바꿔줘".
 
-도메인을 일일이 나열하지 말고, "사용자가 이해하기 어려운 에이전트식 보고 → 사람 기준 요약"을 우선한다.
+Do not enumerate domains exhaustively; prioritize "agent-style report the user finds hard to understand → human-scale summary".
 
-## 설명 순서
+## Explanation order
 
-가능하면 이 순서를 따른다:
-1. 이게 뭔지 / 왜 그런지 **한 줄**로 먼저.
-2. 핵심 변경 사항 짧은 요약.
-3. 확인된 것과 확인되지 않은 것 구분.
-4. 어려운 용어 짧은 풀이.
-5. 사용자가 다음에 봐야 할 포인트.
+Follow this order when possible:
+1. **One line** on what this is / why.
+2. A short summary of the key changes.
+3. Separation of verified vs. unverified.
+4. Short glosses for hard terms.
+5. What the user should look at next.
 
-## 답변 형식
+## Answer format
 
-내용이 짧으면 항목을 줄여도 된다. 복잡하면 아래 구조를 쓴다.
+If the content is short, you may drop items. If complex, use the structure below. The glossary lists only terms not in iknow, numbered in order. (The template itself is written in Korean because it is the output format.)
 
 ```
 이 말은 "[한 줄 설명]"이라는 뜻입니다.
@@ -94,11 +100,11 @@ ON 상태에선 사용자가 다음을 붙여넣으면 별도 요청 없이 통�
 이번에 새로 풀이한 용어가 [1, 2] 있습니다. 이미 아는 용어면 번호를 알려주세요(예: "1 3" 또는 "1이랑 3"). 다음 통역부터 그 용어 풀이를 뺍니다.
 ```
 
-굵게 강조는 헷갈릴 가능성이 큰 부분에만 쓴다. 사용자가 판단하는 데 필요한 내용만 남긴다.
+Use bold emphasis only where confusion is likely. Keep only what the user needs to make a judgment.
 
-## 용어 풀이
+## Jargon glossing
 
-전문 용어가 처음 나오면 짧은 풀이와 일상 비유를 붙인다. 예시:
+On first appearance, attach a short gloss and an everyday analogy. Examples (glosses written in Korean, since this is the output language):
 - **assertion**: 테스트에서 "이 결과가 맞아야 한다"고 확인하는 문장. 체크리스트의 확인 항목.
 - **run ID**: 이번 실행을 찾기 위한 내부 번호. 택배 송장번호 같은 역할.
 - **issue ID**: 특정 이슈를 가리키는 내부 번호. 게시글 번호 같은 역할.
@@ -107,76 +113,76 @@ ON 상태에선 사용자가 다음을 붙여넣으면 별도 요청 없이 통�
 - **PR**: 코드 변경을 반영해달라고 요청한 묶음. 수정 제안서 같은 역할.
 - **CI/CD**: 코드를 자동으로 검사하고 배포하는 과정. 공장 자동 검수 라인에 가깝습니다.
 
-단, **이미 아는 용어**로 등록된 것은 풀이를 생략한다. iknow 목록은 아래 [아는 용어 기록] 절을 따른다.
+Skip the gloss for any term registered as **already known**. The known-term list follows [Known-terms memory] below.
 
-## 아는 용어 기록 (iknow)
+## Known-terms memory (iknow)
 
-매 통역마다 똑같은 용어를 반복해 풀이하면 피로하다. 사용자가 "이미 안다"고 한 용어는 `~/.claude/im-human-iknow.md`에 기록해두고, 다음 통역부터는 **용어 풀이에서 뺀다**. 본문의 영문 원어는 그대로 둔다.
+Glossing the same term every time causes fatigue. When the user marks a term as "already known", record it in `~/.claude/im-human-iknow.md` and **drop it from the glossary** on subsequent interpretations. Leave the original foreign-language term intact in the body text.
 
-### 파일
-- 경로: `~/.claude/im-human-iknow.md` (스킬 폴더 밖. git에 묻히지 않고 스킬 업데이트에도 남음).
-- 처음 번호 입력을 받을 때 파일이 없으면 만든다. 헤더 한 줄 + 용어 목록 형식.
+### File
+- Path: `~/.claude/im-human-iknow.md` (outside the skill folder — not tracked by git, survives skill updates).
+- Create it on the first number input if it does not exist. One header line + a term list.
 
-### 동작 순서
-1. **통역 전**: iknow.md가 있으면 읽어 "아는 용어" 집합을 만든다. 없으면 빈 집합.
-2. **용어 풀이 작성**: 원문에서 풀이가 필요한 용어 중 iknow에 있는 것은 **뺀다**. 남은 새 용어만 번호를 붙여 나열(`[1]`, `[2]` …).
-3. **안내(새 용어가 있을 때만)**: 답변 맨 끝에 한 줄을 붙인다.
+### Procedure
+1. **Before interpreting**: if iknow.md exists, read it and build the set of "known terms". If not, the set is empty.
+2. **Writing the glossary**: from the terms in the source that need glossing, **drop** any in iknow. Number only the remaining new terms (`[1]`, `[2]` …).
+3. **Prompt (only when there is a new term)**: append one line at the end of the answer.
    > 이번에 새로 풀이한 용어가 [1, 2] 있습니다. 이미 아는 용어면 번호를 알려주세요(예: "1 3", "1이랑 3"). 다음 통역부터 그 용어 풀이를 뺍니다.
-   새 용어가 하나도 없거나, 이번 통역에 풀이할 용어 자체가 없으면 안내를 붙이지 **않는다**.
-4. **사용자 입력 처리**: 사용자가 번호(하나 또는 여러 개)를 주면, 그 번호가 가리키는 용어를 이번 답변에서 찾아 **정규화** 뒤 iknow.md에 추가한다. 이미 있으면 중복 추가하지 않는다.
+   If there is no new term, or nothing to gloss in this interpretation, do **not** append the prompt.
+4. **Handling user input**: when the user gives one or more numbers, find the terms those numbers point to in the current answer, **normalize** them, and append to iknow.md. Do not add duplicates.
 
-### 번호 입력 해석
-사용자는 자연스럽게 입력한다 — `1`, `1 3`, `1,3`, `1하고3`, "1번이랑 3번". 숫자를 추출해 해당 용어로 매핑한다. 번호는 **이번 통역 답변에 매긴 번호** 기준이다(영구 ID가 아니다).
+### Parsing number input
+Users type naturally — `1`, `1 3`, `1,3`, `1하고3`, "1번이랑 3번". Extract the digits and map them to the corresponding terms. Numbers refer to the **numbers assigned in this interpretation's answer** (not permanent IDs).
 
-### 정규화(같은 용어를 같은 것으로 볼 때)
-비교·저장 전에 이렇게 정리한다:
-- 영문: 소문자, 공백·하이픈·밑줄 제거. `run ID` / `Run-ID` / `run_id` → `runid`.
-- 슬래시·괄호 등 특수문자 제거. `CI/CD` → `cicd`.
-- 한글: 앞뒤 공백만 제거. 한글은 소문자 변환 대상이 아니다.
-- 대소문자만 다른 중복은 같은 용어로 본다. 동의어(예: 영문과 한글 표기가 다른 같은 개념)는 자동으로 묶지 **않는다** — 사용자가 두 표기를 다 입력하면 둘 다 저장한다.
+### Normalization (treating the same term as the same)
+Before comparing or storing, normalize as follows:
+- English: lowercase, strip spaces / hyphens / underscores. `run ID` / `Run-ID` / `run_id` → `runid`.
+- Strip slashes, parentheses, and other special characters. `CI/CD` → `cicd`.
+- Korean: trim surrounding whitespace only (Korean is not subject to lowercasing).
+- Terms differing only by case are the same. Synonyms (e.g. English vs. Korean spellings of the same concept) are **not** auto-merged — if the user inputs both spellings, store both.
 
-### 관리 명령
-사용자가 아래 말을 하면 iknow.md를 직접 다룬다:
-- **"아는 용어 목록 보여줘"** / "iknow 봐줘" → iknow.md를 읽어 목록만 출력한다.
-- **"[용어] 다시 설명해줘"** / "iknow에서 [용어] 빼줘" → 해당 용어 줄을 iknow.md에서 제거한다. 다음 통역부터 다시 풀이한다.
-- **"iknow 초기화"** → 전체를 비운다. **반드시 먼저 확인받고** 실행한다.
+### Management commands
+When the user says any of the following, manipulate iknow.md directly:
+- **"아는 용어 목록 보여줘"** / "iknow 봐줘" → read iknow.md and print only the list.
+- **"[용어] 다시 설명해줘"** / "iknow에서 [용어] 빼줘" → remove that term's line from iknow.md. Gloss it again from the next interpretation.
+- **"iknow 초기화"** → empty the file. **Always confirm first**, then act.
 
-### 제약
-- ⛔ 용어 번호는 이번 답변에만 유효. 다른 답변의 번호와 섞지 않는다.
-- ⛔ 사용자가 번호를 주지 않았는데 임의로 용어를 iknow에 넣지 않는다. (오직 사용자 입력 기준)
-- ⛔ iknow에 있다고 해서 본문의 영문 원어까지 지우지 않는다. 빼는 건 "용어 풀이" 섹션만.
-- ⛔ iknow.md를 스킬 폴더 안(`~/.claude/skills/im-human/`)에 만들지 않는다.
+### Constraints
+- ⛔ Term numbers are valid only within the current answer. Do not mix them with numbers from other answers.
+- ⛔ Do not add a term to iknow unless the user gave a number. (User input is the only source.)
+- ⛔ Having a term in iknow does not mean deleting the foreign-language original from the body. Only the "glossary" section is dropped.
+- ⛔ Never create iknow.md inside the skill folder (`~/.claude/skills/im-human/`).
 
-## 내부 ID 설명 규칙
+## Internal-ID labeling rule
 
-UUID·run ID·issue ID·commit hash·PR 번호·내부 코드값을 쓸 때는 사람이 이해하는 설명을 반드시 함께 붙인다.
+When using UUID / run ID / issue ID / commit hash / PR number / internal code values, always attach a human-readable explanation.
 
-나쁜 예: `ecfd4947 이슈를 다시 봅니다.`
-좋은 예: `첫 번째로 수집된 이슈를 다시 봅니다. 내부 ID는 \`ecfd4947-cd05-40d5-b4e5-470896c359f6\`입니다.`
+Bad: `ecfd4947 이슈를 다시 봅니다.`
+Good: `첫 번째로 수집된 이슈를 다시 봅니다. 내부 ID는 \`ecfd4947-cd05-40d5-b4e5-470896c359f6\`입니다.`
 
-나쁜 예: `새 run은 f8e9e55d입니다.`
-좋은 예: `새 테스트 실행을 시작했습니다. 이 실행을 다시 찾기 위한 내부 번호는 \`f8e9e55d-2863-4275-90cd-488ba1908fee\`입니다.`
+Bad: `새 run은 f8e9e55d입니다.`
+Good: `새 테스트 실행을 시작했습니다. 이 실행을 다시 찾기 위한 내부 번호는 \`f8e9e55d-2863-4275-90cd-488ba1908fee\`입니다.`
 
-## 긴 작업 과정 요약
+## Long-task summary
 
-에이전트가 오래 작업한 뒤 결론만 말한 경우, 전체 흐름을 짧게 요약한다:
-1. 처음 문제가 무엇이었는지
-2. 어떤 접근으로 해결하려 했는지
-3. 실제로 무엇을 바꿨는지
-4. 어떤 방식으로 확인했는지
-5. 결과가 성공인지, 실패인지, 아직 확인 중인지
-6. 남은 확인 사항이 있는지
+When an agent worked for a long time and states only the conclusion, summarize the whole flow briefly:
+1. What the original problem was.
+2. What approach was tried.
+3. What was actually changed.
+4. How it was verified.
+5. Whether the result is success, failure, or still being checked.
+6. Whether any checks remain.
 
-단, 원문에 과정 로그가 없으면 절대 만들어내지 않는다. 그땐 이렇게 말한다:
+However, if the source has no process log, never invent one. Say instead:
 
 > 작업 로그가 없어 실제 전체 과정은 확인할 수 없습니다. 다만 원문 기준으로 확인되는 흐름은 다음과 같습니다.
 
-## 예시
+## Example
 
-**원문:**
+**Source:**
 > back-edge rework comment 주입 코드를 넣었습니다. 이제 기존 P4 loop 테스트에 "producer issue에 QA feedback comment가 들어간다"는 assertion을 추가합니다. 새 run은 `f8e9e55d-2863-4275-90cd-488ba1908fee`입니다. 첫 collect issue는 `ecfd4947-cd05-40d5-b4e5-470896c359f6`입니다. 같은 구간을 다시 모니터링합니다.
 
-**변환:**
+**Interpretation:**
 이 말은 "이슈 흐름이 다시 돌아오는 경우에도 QA 피드백 댓글이 제대로 붙는지 확인하는 테스트를 추가했다"는 뜻입니다.
 
 핵심은 이렇습니다.
@@ -195,8 +201,8 @@ UUID·run ID·issue ID·commit hash·PR 번호·내부 코드값을 쓸 때는 �
 
 사용자 입장에서 지금 봐야 할 것은 "새 실행에서 QA 피드백 댓글이 실제 producer issue에 들어갔는지"입니다.
 
-## 프로젝트 지침용 한 줄 (별도 embed)
+## One-liner for project instructions (embed separately)
 
-스킬 설명서와 별개로, 프로젝트 `CLAUDE.md` 같은 곳에 이 문장을 넣으면 같은 효과를 낸다:
+Independently of this skill doc, putting this sentence in a project `CLAUDE.md` produces the same effect:
 
 > 에이전트 통역 ON 상태에서는 Codex, Claude, Cursor, 서버 로그, 디자인 작업 보고, 데이터 분석 결과 등 도구와 분야를 가리지 않고 적용한다. 내부 ID, 전문 용어, 생략된 작업 과정이 포함된 설명은 사용자가 이해할 수 있는 한국어로 짧게 풀어 설명한다. 단, 원문에 없는 과정이나 결과는 추측하지 말고 "확인할 수 없습니다"라고 명시한다.
