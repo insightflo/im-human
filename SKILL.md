@@ -146,6 +146,7 @@ When the user says any of the following, manipulate iknow.md directly:
 - **"아는 용어 목록 보여줘"** / "iknow 봐줘" → read iknow.md and print only the list.
 - **"[용어] 다시 설명해줘"** / "iknow에서 [용어] 빼줘" → remove that term's line from iknow.md. Gloss it again from the next interpretation.
 - **"iknow 초기화"** → empty the file. **Always confirm first**, then act.
+- **"[A]랑 [B] 같은 용어야"** / "iknow에 [A]=[B] 묶어줘" → 두 표기를 같은 용어로 묶어 등록한다. 둘 중 어떤 표기가 나와도 풀이를 생략한다. 파일에는 `# A = B (동의어)` 형태로 묶음 표시한다.
 
 ### Constraints
 - ⛔ Term numbers are valid only within the current answer. Do not mix them with numbers from other answers.
@@ -201,8 +202,15 @@ However, if the source has no process log, never invent one. Say instead:
 
 사용자 입장에서 지금 봐야 할 것은 "새 실행에서 QA 피드백 댓글이 실제 producer issue에 들어갔는지"입니다.
 
+**같은 원문을 다시 통역할 때 (assertion·run ID를 이미 안다고 표시한 경우):**
+
+용어 풀이 섹션이 이렇게 줄어듭니다.
+- **collect issue**: 이번 실행에서 처음 수집된 이슈. 내부 추적용 게시글 번호에 가깝습니다.
+
+(assertion과 run ID는 이미 아는 용어로 등록되어 풀이에서 빠졌습니다. collect issue만 새 용어이므로 번호를 붙입니다.)
+
 ## One-liner for project instructions (embed separately)
 
 Independently of this skill doc, putting this sentence in a project `CLAUDE.md` produces the same effect:
 
-> 에이전트 통역 ON 상태에서는 Codex, Claude, Cursor, 서버 로그, 디자인 작업 보고, 데이터 분석 결과 등 도구와 분야를 가리지 않고 적용한다. 내부 ID, 전문 용어, 생략된 작업 과정이 포함된 설명은 사용자가 이해할 수 있는 한국어로 짧게 풀어 설명한다. 단, 원문에 없는 과정이나 결과는 추측하지 말고 "확인할 수 없습니다"라고 명시한다.
+> 에이전트 통역 ON 상태에서는 Codex, Claude, Cursor, 서버 로그, 디자인 작업 보고, 데이터 분석 결과 등 도구와 분야를 가리지 않고 적용한다. 내부 ID, 전문 용어, 생략된 작업 과정이 포함된 설명은 사용자가 이해할 수 있는 한국어로 짧게 풀어 설명한다. 단, 원문에 없는 과정이나 결과는 추측하지 말고 "확인할 수 없습니다"라고 명시한다. 새로 풀이한 용어는 번호로 안내하고, 사용자가 "아는 용어" 번호를 주면 `~/.claude/im-human-iknow.md`에 저장해 다음 통역부터 그 용어 풀이를 생략한다(상세는 im-human 스킬 본문 [Known-terms memory] 절).
